@@ -19,6 +19,9 @@ the jar or in git.
    back to the regular resource manager.
 4. The cache carries a `stamp.txt` (generator version + SHA-1 of unifont); delete the folder or
    bump the version to force regeneration.
+5. Once generation finishes, the 41 MB Minecraft 26.3 client jar is deleted from AssetDirector's
+   cache. On later launches a valid cache also skips the download entirely (no AssetDirector
+   request at all); only the small `<game>/config/legacyfontprovider/modern` folder is kept.
 
 The downloaded bitmap sheets are **normalized** while copying: fully transparent pixels are
 rewritten to black. LFP's width scan treats luminance-1 pixels as ink, and Mojang's sheets store

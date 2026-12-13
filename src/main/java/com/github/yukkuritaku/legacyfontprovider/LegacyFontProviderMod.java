@@ -35,6 +35,14 @@ public class LegacyFontProviderMod {
     public void onConstruction(FMLConstructionEvent event) {
         try {
             MCLib.init();
+            if (UnifontImport.isCacheValid()) {
+                // Nothing to download: drop the 41 MB client jar left over from the last generation
+                UnifontImport.deleteClientJar();
+                LOG.debug(
+                    "Modern font cache is present; skipping the Minecraft {} asset download",
+                    ModernFonts.MC_VERSION);
+                return;
+            }
             ADConfig config = new ADConfig();
             config.addJar(ModernFonts.MC_VERSION);
             config.addObject(ModernFonts.MC_VERSION, "minecraft/font/unifont.zip");

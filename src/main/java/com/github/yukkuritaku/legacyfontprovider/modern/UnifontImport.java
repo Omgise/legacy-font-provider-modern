@@ -52,6 +52,10 @@ public final class UnifontImport {
             return;
         }
         attempted = true;
+        if (isCacheValid()) {
+            LOG.debug("Modern font cache is up to date");
+            return;
+        }
         long start = System.currentTimeMillis();
         try {
             File root = ModernFonts.dir();
@@ -141,9 +145,91 @@ public final class UnifontImport {
             write(new File(fontDir, "glyph_sizes.bin"), sizes);
             writeString(stampFile, stamp);
             LOG.info("Modern font assets generated in {} ms", System.currentTimeMillis() - start);
+            deleteClientJar();
         } catch (Throwable t) {
             LOG.error("Could not generate modern font assets; unicode glyphs may be missing", t);
         }
+    }
+
+    /** True if a complete cache for this generator version is on disk. */
+    public static boolean isCacheValid() {
+        try {
+            File root = ModernFonts.dir();
+            File stampFile = new File(root, "stamp.txt");
+            if (!stampFile.isFile() || !readString(stampFile).startsWith(GENERATOR_VERSION + ":")) {
+                return false;
+            }
+            if (!new File(root, "assets/legacyfontprovider/font/glyph_sizes.bin").isFile()) {
+                return false;
+            }
+            File texDir = new File(root, "assets/legacyfontprovider/textures/font");
+            for (String sheet : SHEETS) {
+                if (!new File(texDir, sheet + ".png").isFile()) {
+                    return false;
+                }
+            }
+            for (int page = 0; page < 256; page++) {
+                if (!new File(texDir, String.format("unicode_page_%02x.png", page)).isFile()) {
+                    return false;
+                }
+            }
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** Removes the 41 MB Minecraft 26.3 client jar from MCLib's cache; only needed while generating. */
+    public static void deleteClientJar() {
+        try {
+            File jar = findClientJar();
+            if (jar == null) {
+                return;
+            }
+            long size = jar.length();
+            if (jar.delete()) {
+                LOG.info(
+                    "Deleted MC {} client jar ({}) to free {} MB",
+                    ModernFonts.MC_VERSION,
+                    jar,
+                    size / (1024 * 1024));
+            } else {
+                LOG.debug("Could not delete {} (still in use); it will be removed on the next launch", jar);
+            }
+        } catch (Throwable t) {
+            LOG.debug("Could not remove the MC {} client jar", ModernFonts.MC_VERSION, t);
+        }
+    }
+
+    /**
+     * MCLib's AssetDirector directory is {@code <assets dir>/asset_director} (or next to it for the
+     * old launcher). The assets dir is launcher-specific, so look at the game dir and its ancestors.
+     */
+    private static File findClientJar() {
+        String shared = System.getProperty("minecraft.sharedDataDir");
+        if (shared == null || shared.isEmpty()) {
+            shared = System.getenv("MINECRAFT_SHARED_DATA_DIR");
+        }
+        java.util.List<File> roots = new java.util.ArrayList<>();
+        if (shared != null && !shared.isEmpty()) {
+            roots.add(new File(shared));
+        }
+        File dir = net.minecraft.client.Minecraft.getMinecraft().mcDataDir;
+        for (int i = 0; i < 4 && dir != null; i++, dir = dir.getParentFile()) {
+            roots.add(dir);
+        }
+        String path = "asset_director/versions/" + ModernFonts.MC_VERSION + "/" + ModernFonts.MC_VERSION + ".jar";
+        for (File root : roots) {
+            File jar = new File(root, path);
+            if (jar.isFile()) {
+                return jar;
+            }
+            jar = new File(root, "assets/" + path);
+            if (jar.isFile()) {
+                return jar;
+            }
+        }
+        return null;
     }
 
     private static boolean sameCell(int[] vanPix, int cp, int width, String glyph) {
