@@ -41,6 +41,8 @@ public final class UnifontImport {
 
     private static final Logger LOG = LegacyFontProviderMod.LOG;
     private static final String[] SHEETS = { "ascii", "accented", "nonlatin_european" };
+    /** Bump when the generated output changes so existing caches are rebuilt. */
+    private static final int GENERATOR_VERSION = 2;
     private static boolean attempted;
 
     private UnifontImport() {}
@@ -59,7 +61,7 @@ public final class UnifontImport {
             byte[] unifontZip = readAll(
                 manager,
                 new ResourceLocation("minecraft_" + ModernFonts.MC_VERSION, "font/unifont.zip"));
-            String stamp = sha1(unifontZip);
+            String stamp = GENERATOR_VERSION + ":" + sha1(unifontZip);
             if (sizesFile.isFile() && stampFile.isFile() && stamp.equals(readString(stampFile))) {
                 LOG.debug("Modern font cache is up to date ({})", stamp);
                 return;
@@ -73,7 +75,7 @@ public final class UnifontImport {
                 byte[] png = readAll(
                     manager,
                     new ResourceLocation("minecraft_" + ModernFonts.MC_VERSION, "textures/font/" + sheet + ".png"));
-                write(new File(texDir, sheet + ".png"), png);
+                write(new File(texDir, sheet + ".png"), normalizeSheet(png));
             }
 
             String[] hex = new String[65536];
@@ -235,6 +237,32 @@ public final class UnifontImport {
             }
         }
         return bits;
+    }
+
+    /**
+     * LFP's width scan treats every pixel with luminance 1 as ink, and Mojang's 1.13 sheets store
+     * fully transparent pixels as white. Left untouched, every glyph would measure as the full cell
+     * width (monospace-looking text). Make transparent pixels black while preserving alpha.
+     */
+    private static byte[] normalizeSheet(byte[] png) throws IOException {
+        BufferedImage image = ImageIO.read(new ByteArrayInputStream(png));
+        if (image == null) {
+            return png;
+        }
+        int width = image.getWidth();
+        int height = image.getHeight();
+        int[] pixels = new int[width * height];
+        image.getRGB(0, 0, width, height, pixels, 0, width);
+        for (int i = 0; i < pixels.length; i++) {
+            if ((pixels[i] >>> 24) == 0) {
+                pixels[i] = 0;
+            }
+        }
+        BufferedImage out = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        out.setRGB(0, 0, width, height, pixels, 0, width);
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        ImageIO.write(out, "png", bytes);
+        return bytes.toByteArray();
     }
 
     private static byte[] readAll(IResourceManager manager, ResourceLocation location) throws IOException {
