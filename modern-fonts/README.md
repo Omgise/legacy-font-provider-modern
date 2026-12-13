@@ -72,7 +72,8 @@ $py = 'D:\video-watch\venv\Scripts\python.exe'   # 需要 Pillow
 
 ## 来源与许可
 
+- 本仓库（含本目录的脚本与生成物）整体以 **LGPL-3.0** 发布，见仓库根目录 `LICENSE`；上游 Legacy-Font-Provider 的 MIT 声明保留在 `LICENSE-MIT`。
 - 代码：Legacy Font Provider，MIT（见上游仓库）。
 - 1.13 字表：取自 GTNH/Angelica PR #2225（Angelica 为 LGPL-3.0；字表图像本身来自 Minecraft 1.13 资源）。
 - unicode 数据：GNU Unifont 17.0.01（GPL-2.0-or-later + font embedding exception），经 Minecraft 26.3 资源索引取得。
-- 生成的页面/宽度表与 jar 仅作**私有使用**，不要公开分发（其中含 Mojang 资源）。
+- ⚠️ 与 Et Futurum Requiem 相同的提醒：1.13 字表与 Minecraft 资源源自 Mojang，**不在 LGPL 授权范围内**；公开分发前请自行确认合规（例如改用 MCLib AssetDirector 在运行时下载）。
