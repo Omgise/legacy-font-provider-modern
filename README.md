@@ -1,4 +1,4 @@
-> **Private fork note**: besides the upstream source, this repository contains
+> **Fork note**: besides the upstream source, this repository contains
 > [`modern-fonts/`](modern-fonts/README.md), which replaces 1.7.10's old bitmap font with
 > 1.13-style sheets + Unifont 17 data. No Minecraft assets are shipped: on first launch an
 > embedded copy of MCLib's AssetDirector downloads them from Mojang and generates the font

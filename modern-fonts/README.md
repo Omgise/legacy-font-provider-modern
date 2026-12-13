@@ -1,6 +1,6 @@
 # modern-fonts — generated at runtime, no Minecraft assets in the repo
 
-Private fork of [Legacy Font Provider](https://github.com/Yukkuritaku/Legacy-Font-Provider) that
+Fork of [Legacy Font Provider](https://github.com/Yukkuritaku/Legacy-Font-Provider) that
 swaps 1.7.10's bitmap/unicode font for the modern one, **without shipping any Mojang assets** in
 the jar or in git.
 
