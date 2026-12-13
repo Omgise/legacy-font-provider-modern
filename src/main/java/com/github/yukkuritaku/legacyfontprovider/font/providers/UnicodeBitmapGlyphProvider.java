@@ -9,7 +9,6 @@ import java.util.function.Function;
 import javax.annotation.Nullable;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.resources.IResource;
 import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.util.ResourceLocation;
 
@@ -77,9 +76,8 @@ public class UnicodeBitmapGlyphProvider implements GlyphProvider {
     }
 
     private BufferedImage loadTexture(ResourceLocation location) {
-        try {
-            IResource resource = this.resourceManager.getResource(location);
-            return TextureUtils.readBufferedImage(resource.getInputStream());
+        try (java.io.InputStream stream = ModernFonts.open(this.resourceManager, location)) {
+            return TextureUtils.readBufferedImage(stream);
         } catch (IOException e) {
             LOGGER.error("Couldn't load texture {}", location, e);
         }
