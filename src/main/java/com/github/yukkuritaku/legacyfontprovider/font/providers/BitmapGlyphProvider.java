@@ -7,7 +7,6 @@ import java.util.function.Function;
 
 import javax.annotation.Nullable;
 
-import net.minecraft.client.resources.IResource;
 import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.util.ResourceLocation;
 
@@ -18,6 +17,7 @@ import com.github.yukkuritaku.legacyfontprovider.font.GlyphInfo;
 import com.github.yukkuritaku.legacyfontprovider.font.SheetGlyphInfo;
 import com.github.yukkuritaku.legacyfontprovider.font.glyphs.BakedGlyph;
 import com.github.yukkuritaku.legacyfontprovider.mixin.normal.TextureUtilAccessor;
+import com.github.yukkuritaku.legacyfontprovider.modern.ModernFonts;
 import com.github.yukkuritaku.legacyfontprovider.util.JsonUtil;
 import com.github.yukkuritaku.legacyfontprovider.util.TextureUtils;
 import com.google.common.collect.Lists;
@@ -186,8 +186,8 @@ public class BitmapGlyphProvider implements GlyphProvider {
         @Override
         public GlyphProvider create(IResourceManager resourceManager) {
             try {
-                IResource resource = resourceManager.getResource(this.file);
-                BufferedImage bufferedImage = TextureUtils.readBufferedImage(resource.getInputStream());
+                BufferedImage bufferedImage = TextureUtils
+                    .readBufferedImage(ModernFonts.open(resourceManager, this.file));
                 int width = bufferedImage.getWidth();
                 int height = bufferedImage.getHeight();
                 int charWidth = width / this.chars.get(0)

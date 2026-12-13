@@ -20,6 +20,7 @@ import com.github.yukkuritaku.legacyfontprovider.font.GlyphInfo;
 import com.github.yukkuritaku.legacyfontprovider.font.SheetGlyphInfo;
 import com.github.yukkuritaku.legacyfontprovider.font.glyphs.BakedGlyph;
 import com.github.yukkuritaku.legacyfontprovider.mixin.normal.TextureUtilAccessor;
+import com.github.yukkuritaku.legacyfontprovider.modern.ModernFonts;
 import com.github.yukkuritaku.legacyfontprovider.util.JsonUtil;
 import com.github.yukkuritaku.legacyfontprovider.util.TextureUtils;
 import com.google.common.collect.Maps;
@@ -41,8 +42,8 @@ public class UnicodeBitmapGlyphProvider implements GlyphProvider {
             char c = (char) (i * 256);
             ResourceLocation resourceLocation = this.getTextureFor(c);
             try {
-                IResource resource = this.resourceManager.getResource(resourceLocation);
-                BufferedImage bufferedImage = TextureUtils.readBufferedImage(resource.getInputStream());
+                BufferedImage bufferedImage = TextureUtils
+                    .readBufferedImage(ModernFonts.open(this.resourceManager, resourceLocation));
                 if (bufferedImage.getWidth() == 256 && bufferedImage.getHeight() == 256) {
                     int a = 0;
                     while (true) {
@@ -210,12 +211,17 @@ public class UnicodeBitmapGlyphProvider implements GlyphProvider {
         @Override
         public GlyphProvider create(IResourceManager resourceManager) {
             try {
-                IResource resource = Minecraft.getMinecraft()
-                    .getResourceManager()
-                    .getResource(this.sizes);
                 byte[] size = new byte[65536];
-                resource.getInputStream()
-                    .read(size);
+                try (java.io.InputStream stream = ModernFonts.open(
+                    Minecraft.getMinecraft()
+                        .getResourceManager(),
+                    this.sizes)) {
+                    int offset = 0;
+                    int read;
+                    while (offset < size.length && (read = stream.read(size, offset, size.length - offset)) > 0) {
+                        offset += read;
+                    }
+                }
                 return new UnicodeBitmapGlyphProvider(resourceManager, size, this.template);
             } catch (IOException e) {
                 LOGGER.error("Cannot load {}, unicode glyphs will not render correctly", this.sizes);

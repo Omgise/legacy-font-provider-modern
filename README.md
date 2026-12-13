@@ -1,5 +1,6 @@
 > **私有改版存档**：本仓库除了上游源码，还包含 [`modern-fonts/`](modern-fonts/README.md)——
-> 用 1.13 现代字表 + Minecraft 26.3 的 Unifont 17 数据替换 1.7.10 旧字体（含 Mojang 资源，公开分发前请先看文末 License 一节）。
+> 用 1.13 现代字表 + Minecraft 26.3 的 Unifont 17 数据替换 1.7.10 旧字体。
+> 这些资源**不随仓库/jar 分发**：首次启动由内嵌的 MCLib AssetDirector 从 Mojang 服务器下载并生成。
 
 (English version of README are [here](https://github.com/Yukkuritaku/Legacy-Font-Provider/blob/master/README-EN.md))
 
