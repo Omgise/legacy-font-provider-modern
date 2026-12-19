@@ -28,8 +28,8 @@ public class LegacyFontProviderMod {
     public static final Logger LOG = LogManager.getLogger(MOD_ID);
 
     /**
-     * Ask MCLib's AssetDirector for the modern assets. Runs before pre-init, so the files are
-     * downloaded (and exposed as the {@code minecraft_26.3} resource domain) before the font is loaded.
+     * Ask MCLib's AssetDirector for {@code unifont.zip} only; the three 1.13 font sheets are fetched
+     * later with HTTP Range requests from the 26.3 client jar (no full jar download).
      */
     @Mod.EventHandler
     public void onConstruction(FMLConstructionEvent event) {
@@ -44,7 +44,6 @@ public class LegacyFontProviderMod {
                 return;
             }
             ADConfig config = new ADConfig();
-            config.addJar(ModernFonts.MC_VERSION);
             config.addObject(ModernFonts.MC_VERSION, "minecraft/font/unifont.zip");
             AssetDirectorAPI.register(config);
         } catch (Throwable t) {

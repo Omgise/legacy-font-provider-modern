@@ -31,7 +31,8 @@ import com.github.yukkuritaku.legacyfontprovider.LegacyFontProviderMod;
  * Minecraft pixels:
  *
  * <ul>
- * <li>1.13 style bitmap sheets come from the 26.3 client jar (via MCLib AssetDirector);</li>
+ * <li>1.13 style bitmap sheets are read from the 26.3 client jar with HTTP Range requests
+ * (ZIP directory + three entries, ~3.6 MB instead of the 41 MB jar);</li>
  * <li>256 unicode pages + glyph_sizes are rebuilt from the 26.3 {@code unifont.zip};</li>
  * <li>1.7.10's own glyph_sizes/pages are used to keep unchanged glyph widths and backfill
  * glyphs that Unifont no longer carries.</li>
@@ -40,9 +41,9 @@ import com.github.yukkuritaku.legacyfontprovider.LegacyFontProviderMod;
 public final class UnifontImport {
 
     private static final Logger LOG = LegacyFontProviderMod.LOG;
-    private static final String[] SHEETS = { "ascii", "accented", "nonlatin_european" };
+    private static final String[] SHEETS = ClientJarFonts.SHEETS;
     /** Bump when the generated output changes so existing caches are rebuilt. */
-    private static final int GENERATOR_VERSION = 2;
+    private static final int GENERATOR_VERSION = 3;
     private static boolean attempted;
 
     private UnifontImport() {}
@@ -75,11 +76,9 @@ public final class UnifontImport {
 
             File texDir = new File(root, "assets/legacyfontprovider/textures/font");
             mkdirs(texDir);
-            for (String sheet : SHEETS) {
-                byte[] png = readAll(
-                    manager,
-                    new ResourceLocation("minecraft_" + ModernFonts.MC_VERSION, "textures/font/" + sheet + ".png"));
-                write(new File(texDir, sheet + ".png"), normalizeSheet(png));
+            byte[][] sheetPngs = ClientJarFonts.fetch();
+            for (int i = 0; i < SHEETS.length; i++) {
+                write(new File(texDir, SHEETS[i] + ".png"), normalizeSheet(sheetPngs[i]));
             }
 
             String[] hex = new String[65536];
@@ -206,30 +205,12 @@ public final class UnifontImport {
      * old launcher). The assets dir is launcher-specific, so look at the game dir and its ancestors.
      */
     private static File findClientJar() {
-        String shared = System.getProperty("minecraft.sharedDataDir");
-        if (shared == null || shared.isEmpty()) {
-            shared = System.getenv("MINECRAFT_SHARED_DATA_DIR");
+        File adDir = ClientJarFonts.findAssetDirectorDir();
+        if (adDir == null) {
+            return null;
         }
-        java.util.List<File> roots = new java.util.ArrayList<>();
-        if (shared != null && !shared.isEmpty()) {
-            roots.add(new File(shared));
-        }
-        File dir = net.minecraft.client.Minecraft.getMinecraft().mcDataDir;
-        for (int i = 0; i < 4 && dir != null; i++, dir = dir.getParentFile()) {
-            roots.add(dir);
-        }
-        String path = "asset_director/versions/" + ModernFonts.MC_VERSION + "/" + ModernFonts.MC_VERSION + ".jar";
-        for (File root : roots) {
-            File jar = new File(root, path);
-            if (jar.isFile()) {
-                return jar;
-            }
-            jar = new File(root, "assets/" + path);
-            if (jar.isFile()) {
-                return jar;
-            }
-        }
-        return null;
+        File jar = new File(adDir, "versions/" + ModernFonts.MC_VERSION + "/" + ModernFonts.MC_VERSION + ".jar");
+        return jar.isFile() ? jar : null;
     }
 
     private static boolean sameCell(int[] vanPix, int cp, int width, String glyph) {

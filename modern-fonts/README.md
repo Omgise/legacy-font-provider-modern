@@ -7,9 +7,11 @@ the jar or in git.
 ## How it works
 
 1. On startup the mod asks **[MCLib](https://github.com/makamys/MCLib) AssetDirector** (embedded,
-   Unlicense) for:
-   - the Minecraft **26.3** client jar (the three 1.13 sheets live in the jar);
-   - `minecraft/font/unifont.zip` from the 26.3 asset index (GNU Unifont 17.0.01).
+   Unlicense) for `minecraft/font/unifont.zip` from the 26.3 asset index (GNU Unifont 17.0.01).
+   The three 1.13 font sheets are read out of the **26.3 client jar with HTTP Range requests**:
+   the 64 KB tail, the ~3.5 MB ZIP central directory and the three small PNG entries — about
+   **3.6 MB instead of the 41 MB jar**. If the server ignores `Range`, it falls back to a full
+   download transparently.
 2. `FMLLoadCompleteEvent` (or the first font load, lazily) generates into
    `config/legacyfontprovider/modern/`:
    - `assets/legacyfontprovider/textures/font/{ascii,accented,nonlatin_european}.png`
@@ -19,9 +21,9 @@ the jar or in git.
    back to the regular resource manager.
 4. The cache carries a `stamp.txt` (generator version + SHA-1 of unifont); delete the folder or
    bump the version to force regeneration.
-5. Once generation finishes, the 41 MB Minecraft 26.3 client jar is deleted from AssetDirector's
-   cache. On later launches a valid cache also skips the download entirely (no AssetDirector
-   request at all); only the small `<game>/config/legacyfontprovider/modern` folder is kept.
+5. No 41 MB client jar is kept (a leftover one from older versions is deleted). On later launches a
+   valid cache skips the download entirely (no AssetDirector request at all); only the small
+   `<game>/config/legacyfontprovider/modern` folder is kept.
 
 The downloaded bitmap sheets are **normalized** while copying: fully transparent pixels are
 rewritten to black. LFP's width scan treats luminance-1 pixels as ink, and Mojang's sheets store
@@ -42,8 +44,9 @@ Non-BMP (U+10000+) is still unsupported: LFP's `char` API and 1.7.10 rendering o
 - Minecraft Forge 1.7.10, [UnicodeFix](https://modrinth.com/mod/unicode-fix),
   [UniMixins](https://modrinth.com/mod/unimixins)
 - MCLib is embedded — do not install it separately
-- First launch needs access to `launchermeta.mojang.com` and `resources.download.minecraft.net`
-  (about 43 MB: 26.3 client jar + unifont). In mainland China use
+- First launch needs access to `launchermeta.mojang.com`, `piston-meta.mojang.com`,
+  `piston-data.mojang.com` and `resources.download.minecraft.net` (about 5 MB: unifont + the
+  Range-fetched jar directory and sheets). In mainland China use
   `-DassetDirector.downloadRedirectBaseUrl=https://bmclapi2.bangbang93.com`.
 
 ## Known limits
