@@ -2,20 +2,3 @@
 plugins {
     id 'com.gtnewhorizons.gtnhconvention'
 }
-
-configurations {
-    // MCLib is a shadable helper library, not a standalone mod: embed its classes in our jar.
-    mclibEmbed
-}
-
-dependencies {
-    compileOnly('com.github.makamys:MCLib:0.4') { transitive = false }
-    runtimeOnly('com.github.makamys:MCLib:0.4') { transitive = false }
-    mclibEmbed('com.github.makamys:MCLib:0.4') { transitive = false }
-}
-
-jar {
-    from({ configurations.mclibEmbed.collect { zipTree(it) } }) {
-        exclude 'META-INF/**'
-    }
-}
